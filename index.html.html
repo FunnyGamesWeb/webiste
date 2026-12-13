@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icon-Sammler</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c1e24;--mu:#6b7280;--ac:#4f46e5;--bd:#e3e5ea}
+@media(prefers-color-scheme:dark){:root{--bg:#14151a;--card:#1e2027;--tx:#eceef3;--mu:#9aa0ad;--bd:#30333c}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:20px;max-width:1100px;margin:auto}h1{margin:0 0 4px;font-size:24px}p.s{color:var(--mu);margin:0 0 14px}
+.drop{border:2px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;cursor:pointer;background:var(--card)}
+.drop.on{border-color:var(--ac)}#st{margin:10px 0;color:var(--mu);min-height:20px}
+input[type=search]{width:100%;padding:12px 14px;font-size:16px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+main{max-width:1100px;margin:auto;padding:0 20px 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;cursor:pointer;text-align:center}
+.c:hover{border-color:var(--ac)}.c .t{height:96px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.c img{max-width:88px;max-height:88px}.c b{display:block;font-size:13px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chk{background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/16px 16px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button:hover{filter:brightness(.95)}
+#m{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#m.on{display:flex}.box{background:var(--card);border-radius:16px;padding:18px;max-width:720px;width:100%;max-height:92vh;overflow:auto}
+.pv{min-height:140px;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:auto;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.lupe{display:flex;gap:10px}.lupe div{flex:1;padding:10px;border-radius:8px;display:flex;gap:10px;align-items:center;justify-content:center}
+.dk{background:#111}.lt{background:#fff}input[type=range]{flex:1;min-width:140px}
+.nm{font-size:18px;font-weight:600;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--tx);width:100%}
+.tg{color:var(--mu);font-size:13px}
+</style></head><body>
+<header><h1>🧊 Icon-Sammler</h1>
+<p class="s">Bilder hochladen → Icons werden automatisch ausgeschnitten, benannt und durchsuchbar gemacht.</p>
+<div class="drop" id="dz">Bilder hierher ziehen oder klicken (mehrere möglich)<input type="file" id="fi" accept="image/*" multiple hidden></div>
+<div id="st"></div>
+<input type="search" id="q" placeholder="Icons suchen, z.B. winter, herz, Katze …"></header>
+<main><div class="grid" id="g"></div></main>
+
+<div id="m"><div class="box">
+<input class="nm" id="nm"><div class="tg" id="tg"></div>
+<div class="pv chk" id="pv"><img id="pi" style="image-rendering:auto"></div>
+<div class="row"><button id="b64">64×64</button><button id="b128">128×128</button>
+<button id="sm">− kleiner</button><input type="range" id="rg" min="16" max="512" value="128"><button id="bg">+ größer</button>
+<span id="sz">128px</span></div>
+<div class="row"><b>🔍 Vorschau (so sieht es später aus):</b></div>
+<div class="lupe"><div class="lt" id="l1"></div><div class="dk" id="l2"></div></div>
+<div class="row"><b>Hintergrund entfernen:</b><input type="range" id="tol" min="5" max="120" value="40" style="max-width:140px">
+<button id="rm">Hintergrund entfernen</button><button id="un">Zurück</button></div>
+<div class="row"><button class="p" id="dl">⬇ Herunterladen</button><button id="del">Löschen</button><button id="cl">Schließen</button></div>
+</div></div>
+
+<script type="module">
+import {pipeline,env} from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
+env.allowLocalModels=false;
+const L=[["winter","Winter"],["snowflake","Schneeflocke"],["snowman","Schneemann"],["summer","Sommer"],["sun","Sonne"],["beach","Strand"],["food","Essen"],["fruit","Obst"],["coffee","Kaffee"],["animal","Tier"],["cat","Katze"],["dog","Hund"],["bird","Vogel"],["flower","Blume"],["tree","Baum"],["heart","Herz"],["star","Stern"],["weather","Wetter"],["cloud","Wolke"],["rain","Regen"],["music","Musik"],["game","Spiel"],["sword","Schwert"],["weapon","Waffe"],["magic","Magie"],["potion","Trank"],["coin","Münze"],["money","Geld"],["gem","Edelstein"],["crown","Krone"],["shield","Schild"],["key","Schlüssel"],["lock","Schloss"],["phone","Handy"],["computer","Computer"],["camera","Kamera"],["email","E-Mail"],["home","Haus"],["car","Auto"],["rocket","Rakete"],["fire","Feuer"],["water","Wasser"],["gift","Geschenk"],["christmas","Weihnachten"],["halloween","Halloween"],["ghost","Geist"],["skull","Totenkopf"],["clock","Uhr"],["book","Buch"],["tool","Werkzeug"],["settings","Einstellungen"],["arrow","Pfeil"],["person","Person"],["shopping","Einkaufen"],["sport","Sport"],["medical","Medizin"],["school","Schule"],["travel","Reise"],["robot","Roboter"],["space","Weltraum"],["spring","Frühling"],["autumn","Herbst"],["ice","Eis"],["hat","Mütze"],["scarf","Schal"]];
+const $=s=>document.getElementById(s);let icons=[],cur=null,orig=null,db,clf;
+// ---- Speicher (IndexedDB) ----
+const open=indexedDB.open("icons",1);open.onupgradeneeded=()=>open.result.createObjectStore("i",{keyPath:"id"});
+const ready=new Promise(r=>open.onsuccess=()=>{db=open.result;r()});
+const tx=m=>db.transaction("i",m).objectStore("i");
+const put=o=>new Promise(r=>{tx("readwrite").put(o).onsuccess=r});
+const del=id=>new Promise(r=>{tx("readwrite").delete(id).onsuccess=r});
+const all=()=>new Promise(r=>{tx("readonly").getAll().onsuccess=e=>r(e.target.result)});
+// ---- Hilfsfunktionen ----
+const load=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+const status=t=>$("st").textContent=t;
+// ---- Icons aus Bild ausschneiden ----
+async function segment(img){
+ const sc=Math.min(1,800/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+ const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data,bd=[[],[],[]];
+ const edge=(px,py)=>{const i=(py*w+px)*4;bd[0].push(d[i]);bd[1].push(d[i+1]);bd[2].push(d[i+2])};
+ for(let i=0;i<w;i++){edge(i,0);edge(i,h-1)}for(let j=0;j<h;j++){edge(0,j);edge(w-1,j)}
+ const med=a=>a.sort((p,q)=>p-q)[a.length>>1],bg=bd.map(med);
+ let m=new Uint8Array(w*h);
+ for(let i=0;i<w*h;i++){const k=i*4;m[i]=(Math.abs(d[k]-bg[0])+Math.abs(d[k+1]-bg[1])+Math.abs(d[k+2]-bg[2])>70&&d[k+3]>20)?1:0}
+ const r=Math.max(3,Math.round(Math.min(w,h)*.014));
+ const dil=(a,W,H,hor)=>{const o=new Uint8Array(W*H),n=hor?H:W,l=hor?W:H;
+  for(let s=0;s<n;s++){const p=new Int32Array(l+1);
+   for(let t=0;t<l;t++)p[t+1]=p[t]+a[hor?s*W+t:t*W+s];
+   for(let t=0;t<l;t++){const lo=Math.max(0,t-r),hi=Math.min(l,t+r+1);o[hor?s*W+t:t*W+s]=p[hi]-p[lo]>0?1:0}}return o};
+ m=dil(dil(m,w,h,true),w,h,false);
+ const lab=new Int32Array(w*h),boxes=[],st=new Int32Array(w*h);
+ for(let i=0;i<w*h;i++){if(!m[i]||lab[i])continue;let sp=0,id=boxes.length+1,x0=w,y0=h,x1=0,y1=0;st[sp++]=i;lab[i]=id;
+  while(sp){const p=st[--sp],px=p%w,py=(p/w)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+   for(const q of[px>0?p-1:-1,px<w-1?p+1:-1,py>0?p-w:-1,py<h-1?p+w:-1])if(q>=0&&m[q]&&!lab[q]){lab[q]=id;st[sp++]=q}}
+  boxes.push([x0,y0,x1,y1])}
+ const mn=Math.min(w,h)*.05,out=[];
+ for(const[x0,y0,x1,y1]of boxes){const bw=x1-x0,bh=y1-y0;
+  if(bw<mn||bh<mn||(bw>w*.7&&bh>h*.7))continue;
+  const pad=r,sx=Math.max(0,x0-pad)/sc,sy=Math.max(0,y0-pad)/sc,sw=Math.min(w,x1+pad)/sc-sx,sh=Math.min(h,y1+pad)/sc-sy;
+  const f=Math.min(1,384/Math.max(sw,sh)),o=document.createElement("canvas");o.width=Math.round(sw*f);o.height=Math.round(sh*f);
+  o.getContext("2d").drawImage(img,sx,sy,sw,sh,0,0,o.width,o.height);out.push(o.toDataURL("image/png"))}
+ return out}
+// ---- Benennen (CLIP im Browser, gratis) ----
+async function name(src){
+ if(!clf){status("Lade KI-Modell (einmalig, ca. 150 MB) …");clf=await pipeline("zero-shot-image-classification","Xenova/clip-vit-base-patch32")}
+ const r=await clf(src,L.map(l=>l[0]),{hypothesis_template:"an icon of {}"});
+ r.sort((a,b)=>b.score-a.score);const top=r.slice(0,3).map(t=>L.find(l=>l[0]==t.label));
+ return{name:top[0][1],tags:top.flatMap(t=>[t[0],t[1]])}}
+// ---- Upload ----
+async function handle(files){
+ let n=0;for(const f of files){if(!f.type.startsWith("image/"))continue;
+  status(`Analysiere ${f.name} …`);
+  const img=await load(URL.createObjectURL(f)),cs=await segment(img);let k=0;
+  for(const src of cs){k++;status(`${f.name}: benenne Icon ${k}/${cs.length} …`);
+   const nm=await name(src),o={id:crypto.randomUUID(),src,...nm};await put(o);icons.push(o);n++;render()}}
+ status(`Fertig: ${n} Icons hinzugefügt.`)}
+// ---- Anzeige & Suche ----
+function render(){const q=$("q").value.trim().toLowerCase();
+ const list=icons.filter(i=>!q||i.name.toLowerCase().includes(q)||i.tags.some(t=>t.toLowerCase().includes(q)));
+ $("g").innerHTML="";for(const i of list){const d=document.createElement("div");d.className="c";
+  d.innerHTML=`<div class="t chk"><img src="${i.src}"></div><b></b>`;d.querySelector("b").textContent=i.name;d.onclick=()=>show(i);$("g").append(d)}
+ if(!list.length)$("g").innerHTML='<p class="s">Keine Icons gefunden.</p>'}
+// ---- Detail ----
+function show(i){cur=i;orig=i.src;$("nm").value=i.name;$("tg").textContent="Tags: "+i.tags.join(", ");upd();$("m").classList.add("on")}
+function upd(){const s=+$("rg").value;$("sz").textContent=s+"px";$("pi").src=cur.src;$("pi").style.cssText=`height:${s}px;width:auto;max-width:none`;
+ for(const[id,bgc]of[["l1"],["l2"]])$(id).innerHTML=[16,32,48].map(p=>`<img src="${cur.src}" style="height:${p}px">`).join("")}
+const setS=v=>{$("rg").value=Math.max(16,Math.min(512,v));upd()};
+$("b64").onclick=()=>setS(64);$("b128").onclick=()=>setS(128);
+$("sm").onclick=()=>setS(+$("rg").value-16);$("bg").onclick=()=>setS(+$("rg").value+16);$("rg").oninput=upd;
+$("nm").onchange=async()=>{cur.name=$("nm").value;await put(cur);render()};
+$("cl").onclick=()=>$("m").classList.remove("on");
+$("del").onclick=async()=>{await del(cur.id);icons=icons.filter(i=>i.id!==cur.id);$("m").classList.remove("on");render()};
+$("un").onclick=async()=>{cur.src=orig;await put(cur);upd();render()};
+$("rm").onclick=async()=>{const img=await load(cur.src),w=img.width,h=img.height,c=document.createElement("canvas");c.width=w;c.height=h;
+ const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0);const id=x.getImageData(0,0,w,h),d=id.data,t=+$("tol").value*3,bd=[[],[],[]];
+ const e=(px,py)=>{const i=(py*w+px)*4;for(let k=0;k<3;k++)bd[k].push(d[i+k])};
+ for(let i=0;i<w;i++){e(i,0);e(i,h-1)}for(let j=0;j<h;j++){e(0,j);e(w-1,j)}
+ const bg=bd.map(a=>a.sort((p,q)=>p-q)[a.length>>1]),seen=new Uint8Array(w*h),st=new Int32Array(w*h);let sp=0;
+ const ok=p=>{const k=p*4;return Math.abs(d[k]-bg[0])+Math.abs(d[k+1]-bg[1])+Math.abs(d[k+2]-bg[2])<=t};
+ const push=p=>{if(!seen[p]&&ok(p)){seen[p]=1;st[sp++]=p}};
+ for(let i=0;i<w;i++){push(i);push((h-1)*w+i)}for(let j=0;j<h;j++){push(j*w);push(j*w+w-1)}
+ while(sp){const p=st[--sp],px=p%w,py=(p/w)|0;d[p*4+3]=0;if(px>0)push(p-1);if(px<w-1)push(p+1);if(py>0)push(p-w);if(py<h-1)push(p+w)}
+ x.putImageData(id,0,0);cur.src=c.toDataURL("image/png");await put(cur);upd();render()};
+$("dl").onclick=async()=>{const img=await load(cur.src),s=+$("rg").value,r=img.width/img.height,c=document.createElement("canvas");
+ c.width=r>=1?s:Math.round(s*r);c.height=r>=1?Math.round(s/r):s;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(img,0,0,c.width,c.height);
+ const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download=`${cur.name}-${s}px.png`;a.click()};
+// ---- Start ----
+$("q").oninput=render;$("dz").onclick=()=>$("fi").click();$("fi").onchange=e=>handle(e.target.files);
+$("dz").ondragover=e=>{e.preventDefault();$("dz").classList.add("on")};$("dz").ondragleave=()=>$("dz").classList.remove("on");
+$("dz").ondrop=e=>{e.preventDefault();$("dz").classList.remove("on");handle(e.dataTransfer.files)};
+await ready;icons=await all();render();
+</script></body></html>
