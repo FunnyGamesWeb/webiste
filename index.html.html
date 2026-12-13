@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icon Collector</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c1e24;--mu:#6b7280;--ac:#4f46e5;--bd:#e3e5ea}
+@media(prefers-color-scheme:dark){:root{--bg:#14151a;--card:#1e2027;--tx:#eceef3;--mu:#9aa0ad;--bd:#30333c}}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:20px;max-width:1100px;margin:auto}h1{margin:0 0 4px;font-size:24px}p.s{color:var(--mu);margin:0 0 14px}
+.drop{border:2px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;cursor:pointer;background:var(--card)}
+.drop.on{border-color:var(--ac)}#st{margin:10px 0;color:var(--mu);min-height:20px}
+input[type=search]{width:100%;padding:12px 14px;font-size:16px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+main{max-width:1100px;margin:auto;padding:0 20px 40px}.hint{color:var(--mu);font-size:13px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:8px}
+.c{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;cursor:grab;text-align:center}
+.c:hover{border-color:var(--ac)}.c.over{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}.c.drag{opacity:.4}
+.c .t{height:96px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.c img{max-width:88px;max-height:88px;pointer-events:none}.c b{display:block;font-size:13px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{position:absolute;top:4px;right:4px;display:none;gap:3px}.c:hover .act{display:flex}@media(hover:none){.act{display:flex}}
+.act button{padding:2px 6px;font-size:13px}
+.chk{background:conic-gradient(#ccc 25%,#fff 0 50%,#ccc 0 75%,#fff 0) 0 0/16px 16px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}button.d{color:#dc2626}button:hover{filter:brightness(.95)}
+#m{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+#m.on{display:flex}.box{background:var(--card);border-radius:16px;padding:18px;max-width:720px;width:100%;max-height:92vh;overflow:auto}
+.pv{min-height:140px;display:flex;align-items:center;justify-content:center;border-radius:10px;overflow:auto;padding:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.lupe{display:flex;gap:10px}.lupe div{flex:1;padding:10px;border-radius:8px;display:flex;gap:10px;align-items:center;justify-content:center}
+.dk{background:#111}.lt{background:#fff}input[type=range]{flex:1;min-width:140px}
+.nm{font-size:18px;font-weight:600;border:1px solid var(--bd);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--tx);width:100%}
+.tg{color:var(--mu);font-size:13px;margin-top:4px}
+</style></head><body>
+<header><h1>🧊 Icon Collector</h1>
+<p class="s">Upload images → icons are cut out, background removed, named and made searchable.</p>
+<div class="drop" id="dz">Drop images here or click to choose (multiple allowed)<input type="file" id="fi" accept="image/*" multiple hidden></div>
+<div id="st"></div>
+<input type="search" id="q" placeholder="Search icons, e.g. winter, heart, cat …">
+<div class="hint">Tip: drag icons to reorder them. Hover a card to rename ✎ or delete 🗑.</div></header>
+<main><div class="grid" id="g"></div></main>
+
+<div id="m"><div class="box">
+<input class="nm" id="nm" placeholder="Icon name"><div class="tg" id="tg"></div>
+<div class="pv chk" id="pv"><img id="pi"></div>
+<div class="row"><button id="b64">64×64</button><button id="b128">128×128</button>
+<button id="sm">− Smaller</button><input type="range" id="rg" min="16" max="512" value="128"><button id="bg">+ Larger</button>
+<span id="sz">128px</span></div>
+<div class="row"><b>🔍 Preview (how it looks later):</b></div>
+<div class="lupe"><div class="lt" id="l1"></div><div class="dk" id="l2"></div></div>
+<div class="row"><b>Background:</b><input type="range" id="tol" min="5" max="120" value="25" style="max-width:140px" title="Tolerance">
+<button id="rm">Remove background</button><button id="un">Restore original</button></div>
+<div class="row"><button id="mv1">◀ Move left</button><button id="mv2">Move right ▶</button></div>
+<div class="row"><button class="p" id="dl">⬇ Download</button><button class="d" id="del">🗑 Delete</button><button id="cl">Close</button></div>
+</div></div>
+
+<script type="module">
+let pipeline,env;
+try{({pipeline,env}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2"));env.allowLocalModels=false}catch(e){document.getElementById("st").textContent="AI library could not be loaded (internet?). Icons are still cut out."}
+const L=["winter","snowflake","snowman","summer","sun","beach","food","fruit","coffee","animal","cat","dog","bird","flower","tree","heart","star","weather","cloud","rain","music","game","sword","weapon","magic","potion","coin","money","gem","crown","shield","key","lock","phone","computer","camera","email","home","car","rocket","fire","water","gift","christmas","halloween","ghost","skull","clock","book","tool","settings","arrow","person","shopping","sport","medical","school","travel","robot","space","spring","autumn","ice","hat","scarf","badge","medal","trophy","rank","wings"];
+const $=s=>document.getElementById(s);let icons=[],cur=null,db,clf,dragId=null;
+// ---- storage (IndexedDB) ----
+const open=indexedDB.open("icons",1);open.onupgradeneeded=()=>open.result.createObjectStore("i",{keyPath:"id"});
+const ready=new Promise(r=>open.onsuccess=()=>{db=open.result;r()});
+const tx=m=>db.transaction("i",m).objectStore("i");
+const put=o=>new Promise(r=>{tx("readwrite").put(o).onsuccess=r});
+const del=id=>new Promise(r=>{tx("readwrite").delete(id).onsuccess=r});
+const all=()=>new Promise(r=>{tx("readonly").getAll().onsuccess=e=>r(e.target.result)});
+const load=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+const status=t=>$("st").textContent=t;
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+//#CUT
+// Removes the background: everything bg-coloured that is connected to the outside becomes transparent.
+function cut(c,bg,T,reg){
+ const w=c.width,h=c.height,x=c.getContext("2d",{willReadFrequently:true}),id=x.getImageData(0,0,w,h),d=id.data;
+ const dist=p=>Math.abs(d[p*4]-bg[0])+Math.abs(d[p*4+1]-bg[1])+Math.abs(d[p*4+2]-bg[2]);
+ const gone=new Uint8Array(w*h),st=new Int32Array(w*h);let sp=0;
+ const seed=p=>{if(!gone[p]){gone[p]=1;st[sp++]=p}};
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=j*w+i,out=reg&&!reg(i,j);
+  if(out||((i==0||j==0||i==w-1||j==h-1)&&dist(p)<T))seed(p)}
+ while(sp){const p=st[--sp],px=p%w,py=(p/w)|0;
+  for(const q of[px>0?p-1:-1,px<w-1?p+1:-1,py>0?p-w:-1,py<h-1?p+w:-1])if(q>=0&&!gone[q]&&dist(q)<T){gone[q]=1;st[sp++]=q}}
+ for(let p=0;p<w*h;p++){const k=p*4;
+  if(gone[p]){d[k+3]=0;continue}
+  const px=p%w,py=(p/w)|0;
+  const edge=(px>0&&gone[p-1])||(px<w-1&&gone[p+1])||(py>0&&gone[p-w])||(py<h-1&&gone[p+w]);
+  if(edge){const a=Math.min(1,dist(p)/(T*3));
+   for(let n=0;n<3;n++)d[k+n]=Math.max(0,Math.min(255,(d[k+n]-bg[n]*(1-a))/a));d[k+3]=Math.round(255*a)}}
+ x.putImageData(id,0,0);return c}
+const medBorder=c=>{const w=c.width,h=c.height,d=c.getContext("2d").getImageData(0,0,w,h).data,b=[[],[],[]];
+ const e=(i,j)=>{const k=(j*w+i)*4;for(let n=0;n<3;n++)b[n].push(d[k+n])};
+ for(let i=0;i<w;i++){e(i,0);e(i,h-1)}for(let j=0;j<h;j++){e(0,j);e(w-1,j)}
+ return b.map(a=>a.sort((p,q)=>p-q)[a.length>>1])};
+function segment(img){
+ const sc=Math.min(1,800/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc);
+ const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(img,0,0,w,h);
+ const d=x.getImageData(0,0,w,h).data,bg=medBorder(c);
+ let m=new Uint8Array(w*h);
+ for(let i=0;i<w*h;i++){const k=i*4;m[i]=(Math.abs(d[k]-bg[0])+Math.abs(d[k+1]-bg[1])+Math.abs(d[k+2]-bg[2])>70&&d[k+3]>20)?1:0}
+ const r=Math.max(3,Math.round(Math.min(w,h)*.014));
+ const dil=(a,hor)=>{const o=new Uint8Array(w*h),n=hor?h:w,l=hor?w:h;
+  for(let s=0;s<n;s++){const p=new Int32Array(l+1);
+   for(let t=0;t<l;t++)p[t+1]=p[t]+a[hor?s*w+t:t*w+s];
+   for(let t=0;t<l;t++){const lo=Math.max(0,t-r),hi=Math.min(l,t+r+1);o[hor?s*w+t:t*w+s]=p[hi]-p[lo]>0?1:0}}return o};
+ m=dil(dil(m,true),false);
+ const lab=new Int32Array(w*h),boxes=[],st=new Int32Array(w*h);
+ for(let i=0;i<w*h;i++){if(!m[i]||lab[i])continue;let sp=0,id=boxes.length+1,x0=w,y0=h,x1=0,y1=0;st[sp++]=i;lab[i]=id;
+  while(sp){const p=st[--sp],px=p%w,py=(p/w)|0;if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py;
+   for(const q of[px>0?p-1:-1,px<w-1?p+1:-1,py>0?p-w:-1,py<h-1?p+w:-1])if(q>=0&&m[q]&&!lab[q]){lab[q]=id;st[sp++]=q}}
+  boxes.push([x0,y0,x1,y1])}
+ const mn=Math.min(w,h)*.05,out=[];
+ boxes.forEach(([x0,y0,x1,y1],bi)=>{const bw=x1-x0,bh=y1-y0;
+  if(bw<mn||bh<mn||(bw>w*.7&&bh>h*.7))return;
+  const sx=Math.max(0,x0-r)/sc,sy=Math.max(0,y0-r)/sc,sw=Math.min(w,x1+r)/sc-sx,sh=Math.min(h,y1+r)/sc-sy;
+  const f=Math.min(1,384/Math.max(sw,sh)),o=document.createElement("canvas");o.width=Math.round(sw*f);o.height=Math.round(sh*f);
+  o.getContext("2d",{willReadFrequently:true}).drawImage(img,sx,sy,sw,sh,0,0,o.width,o.height);
+  const raw=o.toDataURL("image/png");
+  const reg=(i,j)=>lab[Math.min(h-1,((sy+j*sh/o.height)*sc)|0)*w+Math.min(w-1,((sx+i*sw/o.width)*sc)|0)]===bi+1;
+  cut(o,bg,60,reg);out.push({src:o.toDataURL("image/png"),raw,bg})});
+ return out}
+//#ENDCUT
+// ---- naming (CLIP in the browser, free) ----
+async function name(src){
+ if(!pipeline)throw new Error("AI not loaded");
+ if(!clf){status("Loading AI model (one time, ~150 MB) …");clf=await pipeline("zero-shot-image-classification","Xenova/clip-vit-base-patch32")}
+ const r=await clf(src,L,{hypothesis_template:"an icon of {}"});
+ r.sort((a,b)=>b.score-a.score);const t=r.slice(0,3).map(x=>x.label);return{name:cap(t[0]),tags:t}}
+// ---- upload ----
+async function handle(files){
+ let n=0;const todo=[];
+ for(const f of files){if(!f.type.startsWith("image/")&&!/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name))continue;
+  try{status(`Cutting icons out of ${f.name} …`);
+   const img=await load(URL.createObjectURL(f)),cs=segment(img);
+   if(!cs.length)status(`No icons found in ${f.name}.`);
+   for(const s of cs){const o={id:crypto.randomUUID(),...s,name:"Icon "+(icons.length+1),tags:[],pos:icons.length};await put(o);icons.push(o);todo.push(o);n++;render()}
+  }catch(e){status("Error with "+f.name+": "+e.message);console.error(e)}}
+ let k=0,failed=false;
+ for(const o of todo){k++;status(`Naming icon ${k}/${todo.length} …`);
+  try{const r=await name(o.src);o.name=r.name;o.tags=r.tags;await put(o);render()}
+  catch(e){failed=true;console.error(e);status("Icons are added, but auto-naming failed ("+e.message+"). You can rename them manually.");break}}
+ if(!failed)status(`Done: ${n} icons added.`)}
+// ---- grid, search, reorder ----
+async function saveOrder(){icons.forEach((o,i)=>o.pos=i);for(const o of icons)await put(o)}
+function move(id,toId){const a=icons.findIndex(i=>i.id===id),b=icons.findIndex(i=>i.id===toId);if(a<0||b<0||a===b)return;
+ const [o]=icons.splice(a,1);icons.splice(b,0,o);saveOrder();render()}
+async function remove(o){if(!confirm(`Delete "${o.name}"?`))return false;await del(o.id);icons=icons.filter(i=>i.id!==o.id);saveOrder();render();return true}
+function render(){const q=$("q").value.trim().toLowerCase();
+ const list=icons.filter(i=>!q||i.name.toLowerCase().includes(q)||i.tags.some(t=>t.toLowerCase().includes(q)));
+ $("g").innerHTML="";
+ for(const i of list){const d=document.createElement("div");d.className="c";d.draggable=true;
+  d.innerHTML=`<div class="act"><button title="Rename">✎</button><button title="Delete">🗑</button></div><div class="t chk"><img src="${i.src}"></div><b></b>`;
+  d.querySelector("b").textContent=i.name;
+  const [bt1,bt2]=d.querySelectorAll(".act button");
+  bt1.onclick=e=>{e.stopPropagation();show(i,true)};bt2.onclick=e=>{e.stopPropagation();remove(i)};
+  d.onclick=()=>show(i);
+  d.ondragstart=e=>{dragId=i.id;d.classList.add("drag");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",i.id)};
+  d.ondragend=()=>{dragId=null;d.classList.remove("drag")};
+  d.ondragover=e=>{if(dragId){e.preventDefault();d.classList.add("over")}};
+  d.ondragleave=()=>d.classList.remove("over");
+  d.ondrop=e=>{e.preventDefault();e.stopPropagation();d.classList.remove("over");if(dragId)move(dragId,i.id)};
+  $("g").append(d)}
+ if(!list.length)$("g").innerHTML='<p class="s">No icons found.</p>'}
+// ---- detail window ----
+function show(i,focus){cur=i;$("nm").value=i.name;$("tg").textContent=i.tags.length?"Tags: "+i.tags.join(", "):"";upd();$("m").classList.add("on");if(focus){$("nm").focus();$("nm").select()}}
+function upd(){const s=+$("rg").value;$("sz").textContent=s+"px";$("pi").src=cur.src;$("pi").style.cssText=`height:${s}px;width:auto;max-width:none`;
+ for(const id of["l1","l2"])$(id).innerHTML=[16,32,48].map(p=>`<img src="${cur.src}" style="height:${p}px">`).join("")}
+const setS=v=>{$("rg").value=Math.max(16,Math.min(512,v));upd()};
+$("b64").onclick=()=>setS(64);$("b128").onclick=()=>setS(128);
+$("sm").onclick=()=>setS(+$("rg").value-16);$("bg").onclick=()=>setS(+$("rg").value+16);$("rg").oninput=upd;
+const rename=async()=>{const v=$("nm").value.trim();if(v&&v!==cur.name){cur.name=v;await put(cur);render()}};
+$("nm").onchange=rename;$("nm").onkeydown=e=>{if(e.key==="Enter")$("nm").blur()};
+$("cl").onclick=async()=>{await rename();$("m").classList.remove("on")};
+$("del").onclick=async()=>{if(await remove(cur))$("m").classList.remove("on")};
+$("mv1").onclick=()=>{const k=icons.findIndex(i=>i.id===cur.id);if(k>0)move(cur.id,icons[k-1].id)};
+$("mv2").onclick=()=>{const k=icons.findIndex(i=>i.id===cur.id);if(k<icons.length-1)move(cur.id,icons[k+1].id)};
+$("un").onclick=async()=>{if(cur.raw){cur.src=cur.raw;await put(cur);upd();render()}};
+$("rm").onclick=async()=>{const img=await load(cur.raw||cur.src),c=document.createElement("canvas");c.width=img.width;c.height=img.height;
+ c.getContext("2d",{willReadFrequently:true}).drawImage(img,0,0);
+ cut(c,cur.bg||medBorder(c),+$("tol").value*3,null);cur.src=c.toDataURL("image/png");await put(cur);upd();render()};
+$("dl").onclick=async()=>{const img=await load(cur.src),s=+$("rg").value,r=img.width/img.height,c=document.createElement("canvas");
+ c.width=r>=1?s:Math.round(s*r);c.height=r>=1?Math.round(s/r):s;const x=c.getContext("2d");x.imageSmoothingQuality="high";x.drawImage(img,0,0,c.width,c.height);
+ const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download=`${cur.name}-${s}px.png`;a.click()};
+// ---- start ----
+$("q").oninput=render;$("dz").onclick=()=>$("fi").click();$("fi").onchange=e=>handle(e.target.files);
+$("dz").ondragover=e=>{e.preventDefault();$("dz").classList.add("on")};$("dz").ondragleave=()=>$("dz").classList.remove("on");
+$("dz").ondrop=e=>{e.preventDefault();e.stopPropagation();$("dz").classList.remove("on");handle(e.dataTransfer.files)};
+window.addEventListener("dragover",e=>e.preventDefault());
+window.addEventListener("drop",e=>{e.preventDefault();if(!dragId&&e.dataTransfer.files.length)handle(e.dataTransfer.files)});
+window.addEventListener("unhandledrejection",e=>status("Error: "+(e.reason&&e.reason.message||e.reason)));
+await ready;icons=(await all()).sort((a,b)=>(a.pos??1e9)-(b.pos??1e9));render();
+</script></body></html>
